@@ -123,12 +123,8 @@ export async function sendMessage(req, res) {
 
         await newMessage.save();
 
-        // TODO: realtime with socket
-        const receiverSocketId = getRecieverSocketid(receiverId);
-
-        if (receiverSocketId) {
-            io.to(receiverSocketId).emit("newMessage", newMessage);
-        }
+        // Realtime delivery via user room
+        io.to(String(receiverId)).emit("newMessage", newMessage);
 
         return res.status(201).json({ newMessage });
 

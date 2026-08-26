@@ -1,5 +1,6 @@
 import { useWallpaper } from "../context/wallpaper";
 import { useChatStore } from "../store/useChatStore";
+import { useAuthStore } from "../store/useAuthStore";
 import { useSelectedConversation } from "../hooks/useSelectedConversation";
 import { useEffect } from "react";
 import ChatSidebar from "../components/chat/ChatSidebar";
@@ -18,20 +19,46 @@ function ChatPage() {
 
   const { activeConversation, activeConversationId, isLargeScreen } = useSelectedConversation();
 
+  const socket = useAuthStore((state) => state.socket);
+
   useEffect(() => {
     getUsers();
     getConversations();
   }, [getConversations, getUsers]);
 
+  // Subscribe to real-time messages whenever socket is connected
+  useEffect(() => {
+    if (!socket) return;
+    subscribeToMessages();
+
+    return () => unsubscribeFromMessages();
+  }, [socket, subscribeToMessages, unsubscribeFromMessages]);
+
+  // Load messages when active conversation changes
   useEffect(() => {
     if (!activeConversationId) return;
-
     getMessages(activeConversationId);
-    subscribeToMessages(activeConversationId);
+  }, [activeConversationId, getMessages]);
 
-    // cleanup
-    return () => unsubscribeFromMessages();
-  }, [getMessages, activeConversationId, subscribeToMessages, unsubscribeFromMessages]);
+  // Auto-sync when switching tabs, unlocking phone, or returning to app
+  useEffect(() => {
+    const handleSync = () => {
+      if (document.visibilityState === "visible") {
+        getConversations();
+        if (activeConversationId) {
+          getMessages(activeConversationId);
+        }
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleSync);
+    window.addEventListener("focus", handleSync);
+
+    return () => {
+      document.removeEventListener("visibilitychange", handleSync);
+      window.removeEventListener("focus", handleSync);
+    };
+  }, [activeConversationId, getConversations, getMessages]);
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden p-2 sm:p-3 md:p-8" style={frameStyle}>
