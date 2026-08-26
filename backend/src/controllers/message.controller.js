@@ -1,11 +1,12 @@
 import User from "../models/user.model.js";
 import Message from "../models/message.model.js";
 import { hasImagekitConfig, uploadChatMedia } from "../lib/imagekit.js";
-import { getRecieverSocketid } from "../lib/socket.js";
+import { getRecieverSocketid,io } from "../lib/socket.js";
+
 export async function getUsersForSidebar(req,res){
     try{
         const loggedInUserId = req.user._id;
-        const filteredUsers = await user.find({_id:{$ne:loggedInUserId}}).select("-clerkId");
+        const filteredUsers = await User.find({_id:{$ne:loggedInUserId}}).select("-clerkId");
 
         res.status(200).json(filteredUsers)
 
@@ -67,13 +68,14 @@ export async function getConversationsforSidebar(req,res){
 };
 
 export async function getMessages(req,res){
+
     try{
         const { id:userTochatId } = req.params;
         const myId = req.user._id;
 
         const messages = await Message.find({
             $or:[
-                {$senderId:myId,receiverId:userTochatId},
+                {senderId:myId,receiverId:userTochatId},
                 {senderId:userTochatId,receiverId:myId},
             ]
         }).sort({createdAt:1});
@@ -86,47 +88,54 @@ export async function getMessages(req,res){
     }
 };
 
-export async function sendMessage(req,res) {
-    try{
+export async function sendMessage(req, res) {
+    try {
         const { text } = req.body;
-        const { id:receiverId } = req.params;
+        const { id: receiverId } = req.params;
         const senderId = req.user._id;
+
         let imageUrl;
         let videoUrl;
 
-        if(req.file){
-            if(!hasImagekitConfig()){
-                return res.status(500).json({msg:"media upload is not configured"});
+        if (req.file) {
+            if (!hasImagekitConfig()) {
+                return res.status(500).json({
+                    msg: "media upload is not configured",
+                });
             }
 
             const url = await uploadChatMedia(req.file);
-            if(req.file.mimetype.startWith("video/")) videoUrl=url;
-            else imageUrl=url;
 
-            const newMessage = new Message({
-                senderId,
-                receiverId,
-                text,
-                imageUrl,
-                videoUrl,
-            })
-
-            await newMessage.save();
-
-            //todo realtime with socket
-            const receiverSocketId = getRecieverSocketid;
-            //only send message if receiver is online
-            if(receiverSocketId){
-                io.to(receiverSocketId).emit('newMessage',newMessage);
+            if (req.file.mimetype.startsWith("video/")) {
+                videoUrl = url;
+            } else {
+                imageUrl = url;
             }
-
-            res.status(201).json({newMessage});
-
         }
 
-    }catch(err){
-        console.log("send message error ", err.message);
-        return res.status(500).json({msg:"send message internal server error"});
+        const newMessage = new Message({
+            senderId,
+            receiverId,
+            text,
+            image: imageUrl,
+            video: videoUrl,
+        });
+
+        await newMessage.save();
+
+        // TODO: realtime with socket
+        const receiverSocketId = getRecieverSocketid(receiverId);
+
+        if (receiverSocketId) {
+            io.to(receiverSocketId).emit("newMessage", newMessage);
+        }
+
+        return res.status(201).json({ newMessage });
+
+    } catch (err) {
+        console.log("send message error:", err.message);
+        return res.status(500).json({
+            msg: "send message internal server error",
+        });
     }
-    
 }

@@ -6,6 +6,7 @@ import { verifyWebhook } from "@clerk/backend/webhooks"
 const router = express.Router();
 
 router.post('/', async (req, res) => {
+    console.log("clerk webhook received");
     try {
         const signingSecret = process.env.CLERK_WEBHOOK_SIGNING_SECRET;
 
@@ -25,6 +26,8 @@ router.post('/', async (req, res) => {
         });
 
         const evt = await verifyWebhook(request, { signingSecret });
+        console.log("🔥 Clerk event:", evt.type);
+        console.log("🔥 Clerk user ID:", evt.data?.id);
 
         if (evt.type === "user.created" || evt.type === "user.updated") {
             const u = evt.data;
@@ -61,7 +64,7 @@ router.post('/', async (req, res) => {
                 clerkId: evt.data.id,
             });
         }
-
+        res.status(200).json({message:"clerk webhook ok"});
 
     } catch (err) {
         console.log("error from clerk webhook", err.message);

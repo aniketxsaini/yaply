@@ -7,7 +7,7 @@ export async function protectRoute(req,res,next){
     try{
         const {userId} = getAuth(req);
         if(!userId){
-            return res.status(401).josn({
+            return res.status(401).json({
                 msg:"authentication failed",
             });
         }
