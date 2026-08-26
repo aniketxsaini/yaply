@@ -53,6 +53,11 @@ export const useAuthStore = create((set, get) => ({
       query: {
         userId: user._id,
       },
+      transports: ["websocket", "polling"],
+      reconnection: true,
+      reconnectionAttempts: Infinity,
+      reconnectionDelay: 1000,
+      reconnectionDelayMax: 5000,
     });
 
     set({ socket });
