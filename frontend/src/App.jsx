@@ -10,7 +10,7 @@ import { useAuthStore } from './store/useAuthStore';
 import { useEffect } from 'react';
 import {Toaster} from "react-hot-toast"
 function App() {
-  const {isSignedIn,isLoaded} = useAuth();
+  const {isSignedIn,isLoaded,getToken} = useAuth();
   //option 1
   //const {checkAuth,isCheckingAuth,clearAuth} = useAuthStore();
   //option 2 (better performance)
@@ -19,9 +19,9 @@ function App() {
   const clearAuth = useAuthStore((state=>state.clearAuth));
   useEffect(()=>{
     if(!isLoaded) return;
-    if(isSignedIn) checkAuth();
+    if(isSignedIn) checkAuth(getToken);
     else clearAuth();
-  },[checkAuth,clearAuth,isLoaded,isSignedIn]);
+  },[checkAuth,clearAuth,getToken,isLoaded,isSignedIn]);
   if(!isLoaded||(isSignedIn && isCheckingAuth)) return <PageLoader />
   return (
     <>
