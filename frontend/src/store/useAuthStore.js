@@ -10,14 +10,20 @@ const BASE_URL =
 export const useAuthStore = create((set, get) => ({
   authUser: null,
   isCheckingAuth: true,
-  onlineUers: [],
+  onlineUsers: [],
   socket: null,
 
-  checkAuth: async () => {
+  checkAuth: async (getToken) => {
     set({ isCheckingAuth: true });
 
     try {
-      const res = await axiosInstance.get("/auth/check");
+      const token = await getToken();
+
+      const res = await axiosInstance.get("/auth/check", {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
 
       set({ authUser: res.data });
 
@@ -34,7 +40,7 @@ export const useAuthStore = create((set, get) => ({
     set({
       authUser: null,
       isCheckingAuth: false,
-      onlineUers: [],
+      onlineUsers: [],
     });
 
     get().disconnectSocket();
@@ -52,7 +58,7 @@ export const useAuthStore = create((set, get) => ({
     set({ socket });
 
     socket.on("getOnlineUsers", (userIds) => {
-      set({ onlineUers: userIds });
+      set({ onlineUsers: userIds });
     });
   },
 
