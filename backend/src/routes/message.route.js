@@ -19,7 +19,7 @@ router.use(protectRoute);
 router.get('/users',getUsersForSidebar);
 router.get('/conversations',getConversationsforSidebar);
 router.get('/:id',getMessages);
-router.post('/chat/:id',upload.single("media"),sendMessage);
+router.post('/send/:id',upload.single("media"),sendMessage);
 
 //upload.single("media") same key--> "media" will be used in frontend 
 
