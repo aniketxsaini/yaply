@@ -117,27 +117,36 @@ export const useChatStore = create(
         }
       },
 
-      subscribeToMessages: (userId) => {
-        if (!userId) return;
-
+      subscribeToMessages: () => {
         const socket = useAuthStore.getState().socket;
         if (!socket) return;
 
         socket.off("newMessage");
         socket.on("newMessage", (newMessage) => {
-          // if im not the receiver don't do anything just return
-          if (String(newMessage.senderId) !== String(userId)) return;
-
           const currentUserId = useAuthStore.getState().authUser?._id;
+          const activeConversationId = get().activeConversationId;
 
-          const normalizedMessage = normalizeMessage(
-            newMessage,
-            currentUserId
-          );
+          const isForActiveConversation =
+            activeConversationId &&
+            (String(newMessage.senderId) === String(activeConversationId) ||
+              String(newMessage.receiverId) === String(activeConversationId));
 
-          set({
-            messages: [...get().messages, normalizedMessage],
-          });
+          if (isForActiveConversation) {
+            const normalizedMessage = normalizeMessage(
+              newMessage,
+              currentUserId
+            );
+
+            set((state) => {
+              const alreadyExists = state.messages.some(
+                (m) => String(m._id || m.id) === String(newMessage._id)
+              );
+              if (alreadyExists) return state;
+              return {
+                messages: [...state.messages, normalizedMessage],
+              };
+            });
+          }
 
           get().getConversations();
         });
